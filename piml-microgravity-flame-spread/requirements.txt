@@ -1,0 +1,10 @@
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+scipy>=1.11
+matplotlib>=3.8
+statsmodels>=0.14
+torch>=2.1        # M2b neural network (notebooks 04-05)
+xgboost>=2.0      # comparison models in notebook 02
+pysr>=0.18        # symbolic regression (notebooks 07-08), needs Julia
+ipywidgets

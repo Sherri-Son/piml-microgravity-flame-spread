@@ -1,0 +1,346 @@
+\section{Results}
+
+\subsection{Baseline, confinement and physics (M0 to M2b)}
+Table~\ref{tab:main} and Figure~\ref{fig:models} compare all models on the same splits. On known papers every random forest reaches $\RR = 0.94$ with over 92\% within a factor of two; on unseen papers they fall to 0.57--0.61 and about two thirds. This gap is far larger than any difference between models.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Main results, mean over ten splits. Paper-grouped = test papers never seen in training; row-level = rows of known papers. Last column: share within a factor of two after one measured row of the test paper is revealed.}
+\label{tab:main}
+\begin{tabular}{@{}l rrrr r rr@{}}
+\toprule
+ & \multicolumn{5}{c}{Paper-grouped (unseen papers)} & \multicolumn{2}{c}{Row-level} \\
+\cmidrule(lr){2-6}\cmidrule(l){7-8}
+Model & $\RR$ & RMSE$_{\log}$ & within 2$\times$ & $R^2$ mm/s & 1 row & $\RR$ & within 2$\times$ \\
+\midrule
+Mean predictor & $-0.20$ & 0.73 & 0.29 & $-0.24$ & 0.55 & 0.00 & 0.30 \\
+M0, unweighted & 0.66 & 0.38 & 0.67 & 0.61 & 0.71 & 0.94 & 0.93 \\
+M0 & 0.61 & 0.41 & 0.67 & 0.59 & 0.69 & 0.94 & 0.92 \\
+M1 (+ confinement) & 0.60 & 0.41 & 0.65 & 0.59 & 0.70 & 0.94 & 0.93 \\
+M2a (+ physics input) & 0.57 & 0.43 & 0.68 & 0.61 & 0.69 & 0.94 & 0.92 \\
+NN baseline & $-0.40$ & 0.68 & 0.56 & $-0.53$ & 0.61 & 0.94 & 0.94 \\
+M2b (+ physics loss) & $-0.14$ & 0.55 & 0.60 & $-0.54$ & 0.66 & 0.94 & 0.92 \\
+Placebo: slope 0 & 0.00 & 0.63 & 0.48 & $-0.42$ & 0.59 & 0.91 & 0.88 \\
+Placebo: shuffled slopes & $-0.79$ & 0.79 & 0.46 & $-0.44$ & 0.53 & 0.90 & 0.87 \\
+M3a (hierarchical) & $-0.07$ & -- & 0.53 & $-0.33$ & 0.69 & 0.91 & 0.89 \\
+Physics only (corrected) & 0.14 & 0.38 & 0.66 & $-4.81$ & 0.75 & 0.55 & 0.66 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/model_comparison.png}
+\caption{M0, M1 and M2 on the same splits. Pale bars: row-level test (known papers). Solid bars: paper-grouped test (unseen papers). Left: $\RR$; centre: share within a factor of two; right: $R^2$ in mm/s. Whiskers: one standard deviation over the ten splits.}
+\label{fig:models}
+\end{figure}
+
+Adding confinement did not help. M1 scores $\RR = 0.60$ against 0.61 for M0, and 65\% against 67\% within a factor of two. The paper bootstrap puts the change in $\RR$ at $-0.008$ (95\% interval $-0.044$ to $0.032$) and the change in the within-two-times share at $-0.019$ ($-0.045$ to $0.004$), so if anything confinement made unseen-paper prediction slightly worse. A random-label control scored lower than M1, so the confinement inputs are not acting purely as a paper label; more likely, $D$ is simply the constant chamber size in most papers and says little about the response to a change in gap.
+
+Adding the corrected physics prediction as an input (M2a) raised the within-two-times share by three points over M1 (bootstrap interval 0.006 to 0.060) but lowered $\RR$ by 0.03 (interval $-0.094$ to $0.022$): it pulls some predictions inside the factor-of-two band while making a few large misses larger.
+
+The physics loss helped the neural network relative to the same network without it ($\RR$ from $-0.40$ to $-0.14$, bootstrap interval for the gain 0.018 to 0.743; within two times from 0.56 to 0.60), but the network itself was far worse than the random forest on unseen papers, so M2b remains well below M0. The slope-zero placebo, which only asks the gradients to be small, reached an $\RR$ close to M2b's but kept far fewer predictions within a factor of two (0.48 against 0.60). Part of the gain on $\RR$ is therefore generic smoothing, while the gain on the within-two-times share is specific to the physical slopes.
+
+The corrected physics equations alone show the gap between metrics most clearly: $\RR = 0.14$ and $R^2 = -4.8$ in mm/s, yet 66\% within a factor of two, and 75\% once one row of the paper is revealed, the highest of any model. They capture relative behaviour within a study but can be far off in absolute level.
+
+\subsection{Interpolation and extrapolation}
+Figure~\ref{fig:interp} puts the two tests side by side. On known papers the hierarchical model M3a is as good as the forests (89\% within a factor of two) because it knows each paper's intercept; on unseen papers, with the intercept set to zero, it falls to 53\% and is worse than M0 ($\RR$ difference $-0.52$, bootstrap interval $-1.23$ to $-0.07$). A linear model with the right exponents and intercepts is excellent; without the intercepts it is poor.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/interp_vs_extrap.png}
+\caption{Share within a factor of two on known papers (left) and on unseen papers (right) for the main models, mean of ten splits, whiskers one standard deviation. No calibration rows are used.}
+\label{fig:interp}
+\end{figure}
+
+\subsection{How much of the error is a paper offset}
+\label{sec:offsetresults}
+Figure~\ref{fig:offset} applies the decomposition of Section~\ref{sec:decomp} to every model. For M0, the mean squared log error on an unseen paper is about 0.23, of which about 0.175, or 76\%, is the paper offset. The share is similar for every model: 79\% for M1, M2a and M2b, and 72\% for the neural network baseline. The physics-informed models do not reduce the offset; M2b has a larger offset than M0. The within-paper part, which is the error in how a model responds to the conditions varied inside a paper, is small for the forests (about 0.05) and larger for the networks.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/offset_decomposition.png}
+\caption{Mean squared $\log_{10}$ error on unseen papers, split into the paper offset (grey) and the within-paper error (blue), with equal weight for every held-out paper. The offset share is 76\% for M0, 79\% for M1, M2a and M2b, and 72\% for the neural network baseline.}
+\label{fig:offset}
+\end{figure}
+
+The hierarchical model agrees. Fitted to all rows, the share of variance between papers (intraclass correlation) is 0.55 to 0.76 by regime before any input is added, and barely moves once the physical inputs are added (Table~\ref{tab:m3a}), because they explain variation inside papers, not between them. A typical paper sits a factor of 1.9 to 2.9 above or below the shared trend.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Hierarchical model M3a fitted to all rows, by regime. ICC: share of variance between papers. Exponents with 95\% confidence intervals; only inputs that vary inside papers are listed.}
+\label{tab:m3a}
+\begin{tabularx}{\textwidth}{@{}l r r r r X@{}}
+\toprule
+Regime & Rows & Papers & ICC, no inputs & ICC, inputs & Main exponents \\
+\midrule
+Concurrent & 161 & 12 & 0.76 & 0.82 & O$_2$ 1.53 [1.24, 1.82]; $U_c$ 0.34 [0.22, 0.45]; $D$ within paper $-0.04$ [$-0.35$, 0.28] \\
+Opposed, thin & 324 & 17 & 0.72 & 0.69 & O$_2$ 1.33 [1.13, 1.53]; thickness $-0.97$ [$-1.11$, $-0.82$]; $U_c$ 0.25 [0.18, 0.31] \\
+Opposed, thick & 49 & 6 & 0.55 & 0.89 & O$_2$ 5.37 [4.00, 6.75]; thickness $-1.54$ [$-2.17$, $-0.92$]; $U_c$ 0.81 [0.59, 1.04] \\
+No flow & 254 & 13 & 0.69 & 0.66 & O$_2$ 1.70 [1.51, 1.89]; thickness $-0.76$ [$-0.88$, $-0.65$]; pressure 0.42 [0.31, 0.53] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The exponents are physically sensible where the data allow it: thin-fuel thickness $-0.97$, almost exactly the de Ris $-1$; flow 0.25 to 0.34 in both concurrent and thin opposed spread, between the 1 of Eq.~1 and the 0 of Eq.~3. The within-paper gap effect is indistinguishable from zero and rests on three papers. The opposed-thick exponents (oxygen 5.4) come from six papers, several near extinction, and are not a general law.
+
+\subsection{Do the models follow the physics inside a paper?}
+Figure~\ref{fig:slopes} compares, on unseen papers, the within-paper slope of predicted and measured $\log_{10}$ FSR against each variable.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/within_paper_slopes.png}
+\caption{Within-paper response on unseen papers: model slope divided by measured slope for each variable (1 = the model follows the data). The number of papers in which each variable varies is given under the axis.}
+\label{fig:slopes}
+\end{figure}
+
+The forests under-respond to thickness (ratio 0.63 for M0: measured slope $-1.10$, predicted $-0.69$), to oxygen (0.76) and strongly to opposed flow (0.45). M2b is the only model whose opposed-flow response matches the data (1.05), as its loss asks, but it overshoots for gap and pressure. The forests' gap response looks right (0.95) but rests on about one paper.
+
+The gap was tested directly with the three studies that sweep $D$ under fixed conditions (Li 2021, 30--75\,mm; Sharma 2024, 20--40\,mm; Wang 2015, 15--50\,mm), predicting each gap value with it held out of training (Figure~\ref{fig:gap}). The models stay close to the measurements (mean absolute $\log_{10}$ error 0.03 to 0.13), but mostly because the paper's level is known from its other rows: for Li et al.\ and Sharma et al.\ the predicted response to $D$ is nearly flat, and for Wang et al.\ it follows the shape only partly. The corrected physics equation alone misses by 0.33 to 0.61. Neither confinement inputs nor physics constraints taught the models the effect of the gap.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/hold_one_gap_out.png}
+\caption{Hold one gap out, for the three controlled $D$ sweeps. Black: measured mean FSR at each gap. Coloured: predictions for that gap with it held out of training.}
+\label{fig:gap}
+\end{figure}
+
+\subsection{Correcting the biases: exponent correction and symbolic regression}
+\subsubsection{Exponent correction of the machine-learning predictions}
+The bias check flagged three M0 trends: concurrent thickness, concurrent gap and no-flow gap. Correcting them with a power law or an exponential did not improve any model on unseen papers (Figure~\ref{fig:biascorr}): for M0, $\RR$ fell from 0.61 to 0.58 and the within-two-times share from 0.67 to 0.65; for M2a, $\RR$ fell from 0.57 to 0.52. The trends that these corrections target are carried by a few papers (the concurrent gap trend rests on three), and a power-law factor fitted on the training papers mainly moves the level of a whole new paper, which is the component that is least predictable.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/bias_correction.png}
+\caption{Unseen papers, before (grey) and after correcting each model's systematic biases with an exponential (orange) or a power law (blue). Left: $\RR$. Right: share within a factor of two.}
+\label{fig:biascorr}
+\end{figure}
+
+\subsubsection{Exponent correction of the physics equations}
+The same correction applied to the equations themselves was more successful, at least for Eq.~1 (Table~\ref{tab:expcorr}). Validated leave-one-paper-out, the raw concurrent equation overpredicts FSR by close to an order of magnitude on average (mean $\log_{10}$ error $+0.94$, $\mathrm{RMSE}_{\log} = 1.12$, 5\% within a factor of two). One calibration constant brings it to 0.66, and correcting the exponents of flow, oxygen and gap brings it to 0.33 with 70\% within a factor of two, clearly better than predicting the training mean (0.46). The paper bootstrap puts this improvement over the calibrated equation at $-0.34$ in $\log_{10}$ RMSE (interval $-0.52$ to $-0.16$). The fitted exponents say that concurrent FSR grows roughly as $U_c^{0.3}$ rather than $U_c^{1}$, faster than linearly with oxygen, and is almost independent of $D$ once flow is accounted for.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Physics equations before and after exponent correction, leave-one-paper-out. RMSE in $\log_{10}$; ``offset share'' is the share of squared error that is a paper offset.}
+\label{tab:expcorr}
+\begin{tabular}{@{}l l r r r@{}}
+\toprule
+Equation (rows, papers) & Version & RMSE$_{\log}$ & within 2$\times$ & offset share \\
+\midrule
+Eq.~1, concurrent (154, 10) & raw & 1.12 & 5\% & 92\% \\
+ & calibrated constant & 0.66 & 30\% & 77\% \\
+ & + flow, O$_2$, gap exponents & \textbf{0.33} & \textbf{70\%} & 79\% \\
+ & training mean & 0.46 & 49\% & 62\% \\
+\midrule
+Eq.~3, opposed thin (324, 17) & raw & 0.49 & 44\% & 74\% \\
+ & calibrated constant & 0.44 & 47\% & 68\% \\
+ & + flow, O$_2$ exponents & \textbf{0.38} & \textbf{59\%} & 47\% \\
+ & training mean & 0.57 & 39\% & 78\% \\
+\midrule
+Eq.~2, opposed thick (49, 6) & raw & 1.29 & 0\% & 95\% \\
+ & calibrated constant & 0.73 & 47\% & 84\% \\
+ & + flow, O$_2$, gap, diffusion & 0.32 & 71\% & 60\% \\
+ & training mean & 0.76 & 24\% & 53\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the thin opposed equation an oxygen exponent gave a smaller gain (0.44 to 0.38). The thick opposed equation needs four corrections fitted on six papers, and adding the gap alone made it worse (1.31), so its correction is not stable; applied to all opposed rows, the calibrated thick equation was no better than the training mean (0.76 against 0.74).
+
+Even the best corrected equation leaves the offset share at 79\%. The corrections fix how FSR responds to flow and oxygen, not where each paper sits, which is why they added little as an input to the forest (M2a): the forest already learned the within-paper response, and the physics could not tell it the level of a new paper.
+
+\subsubsection{Symbolic regression}
+Symbolic regression was run on top of each calibrated equation, by regime, and evaluated on the M0 paper-grouped splits (Figure~\ref{fig:sr}). For concurrent rows, physics plus a PySR correction reduced the $\log_{10}$ RMSE to 0.24, against 0.63 for the calibrated equation and 0.37 for M0 (82\% within a factor of two against 57\%). For opposed thin rows it matched M0 (0.35 against 0.34), and for opposed thick rows it was worse (0.67 against 0.52) and unstable.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/regime_sr.png}
+\caption{Unseen papers, by regime: training mean, physics only, PySR only, physics plus PySR correction, and M0. Left: RMSE in $\log_{10}$ (lower is better). Right: share within a factor of two.}
+\label{fig:sr}
+\end{figure}
+
+The concurrent gain is hard to trust as physics: it rests on ten papers, and the five folds produced five different formula structures, some with fourth powers of $\log D$. The opposed-thin corrections mostly reduced to adding $\log_{10} X_{O_2}$, the oxygen exponent already found above.
+
+On the three concurrent papers that vary the gap, scored leave-one-paper-out on shape alone (after removing the held-out paper's level), no formula beat a constant: the constant gave 0.115 in $\log_{10}$, the power law 0.160, the power law with a squared $\log D$ term 0.262, PySR on log features 0.322 and PySR with units 0.196 (Figure~\ref{fig:srlopo}). With three papers and few distinct gap values per paper, the data cannot support a gap law.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/sr_lopo.png}
+\caption{Leave one paper out on the three concurrent papers that vary the gap: error in the shape of the response after removing each held-out paper's own level. The dotted line marks a factor of two.}
+\label{fig:srlopo}
+\end{figure}
+
+\subsection{Few-shot calibration}
+Revealing a few measured rows of a new paper was the only intervention that improved every model substantially (Table~\ref{tab:fewshot}, Figure~\ref{fig:fewshot}). For M0 the within-two-times share rises from 62\% to 70\% with one row and 77\% with five, and the mean absolute $\log_{10}$ error falls from 0.32 to 0.20; the curve is nearly flat after three rows, as expected if a row mainly reveals the paper's offset.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Few-shot calibration on unseen papers: share within a factor of two with $k$ measured rows revealed (paper-weighted mean over 31 papers with at least six rows; 20 random draws).}
+\label{tab:fewshot}
+\begin{tabular}{@{}l rrrr@{}}
+\toprule
+Model & $k=0$ & $k=1$ & $k=3$ & $k=5$ \\
+\midrule
+M0 & 0.62 & 0.70 & 0.76 & 0.77 \\
+M1 & 0.60 & 0.71 & 0.76 & 0.77 \\
+M2a & 0.63 & 0.72 & 0.77 & 0.78 \\
+NN baseline & 0.57 & 0.67 & 0.71 & 0.72 \\
+M2b & 0.55 & 0.68 & 0.72 & 0.74 \\
+M3a (shrunk intercept) & 0.50 & 0.70 & 0.75 & 0.76 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Equation rows only (22 papers)}} \\
+M0 & 0.60 & 0.73 & 0.79 & 0.79 \\
+M2a & 0.63 & 0.76 & 0.83 & 0.83 \\
+Physics only (corrected) & 0.54 & 0.75 & 0.79 & 0.82 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/few_shot.png}
+\caption{Few-shot calibration curves: share within a factor of two on the remaining rows of an unseen paper as $k$ measured rows are revealed. Left: all rows (31 papers). Right: rows where a physics equation applies (22 papers).}
+\label{fig:fewshot}
+\end{figure}
+
+M3a gains the most, from 50\% to 70\% with a single row, because the intercept was all it lacked. On equation rows, the corrected physics alone rises from 54\% to 75\% with one row and 82\% with five, close to M2a and above M0: once one measurement supplies the level, a corrected textbook equation predicts the rest of a study about as well as a random forest with 29 inputs.
+
+\subsection{Rig experiment}
+\label{sec:rigresults}
+\subsubsection{Rigs and facilities in the data}
+The 788 rows come from 15 rig categories in four facility types (Table~\ref{tab:rigs}). Drop towers give 581 rows from 23 papers, spacecraft 152 rows from 12; the NASA Glenn drop facilities alone account for 15 papers. Only seven rigs appear in more than one paper. Three papers mix rigs, so offsets were computed per paper and rig.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Rig categories after harmonising names. Facility type as recorded in the database.}
+\label{tab:rigs}
+\begin{tabular}{@{}l l rr@{}}
+\toprule
+Rig & Facility & Rows & Papers \\
+\midrule
+NASA GRC drop facilities & Drop tower & 342 & 15 \\
+BASS / BASS-II (ISS) & Spacecraft & 76 & 7 \\
+MGLAB drop shaft & Drop tower & 175 & 2 \\
+RITSI (Space Shuttle) & Spacecraft & 37 & 2 \\
+SJ-10 satellite & Spacecraft & 16 & 2 \\
+IIT Madras combustion duct & Drop tower & 13 & 2 \\
+Saffire (Cygnus) & Spacecraft & 12 & 2 \\
+FLARE & Parabolic aircraft & 43 & 1 \\
+Bremen drop tower & Drop tower & 24 & 1 \\
+JAMIC drop shaft & Drop tower & 17 & 1 \\
+SoFIE / CIR (ISS) & Spacecraft & 11 & 1 \\
+DARTFire & Sounding rocket & 4 & 1 \\
+Not reported (three papers, kept separate) & Drop tower / aircraft & 18 & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Does the rig explain the offset?}
+Figure~\ref{fig:rigoff} shows the M0 offset of every held-out paper by rig. Spacecraft papers sit mostly to the right (predicted too fast) and drop-tower papers to the left, but within one rig offsets spread as widely as across rigs: from a factor of 0.13 to 2.6 among the 15 NASA Glenn papers, and from 0.76 to 5.6 among the seven BASS papers.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/offsets_by_rig.png}
+\caption{M0 offset of each unseen paper (mean of $\log_{10}$ predicted/measured over its held-out rows), grouped by rig and coloured by facility. Right of zero: M0 predicts the paper too fast. Black bars: rig means for rigs with two or more papers. Shaded: within a factor of two. Numbers in brackets: papers per rig.}
+\label{fig:rigoff}
+\end{figure}
+
+The permutation tests make this precise. Facility type explains 37\% of the between-paper variance of the offset ($\eta^2 = 0.37$, permutation $p = 0.002$, against 8\% expected by chance). Part of this comes from the single sounding-rocket paper, whose offset is $-1.05$ (M0 predicts a tenth of the measured rate); without it, facility still explains 21\% ($p = 0.019$). The mean offset of spacecraft papers is $+0.22$ in $\log_{10}$ and that of drop-tower papers $-0.09$, a difference of 0.30, or a factor of 2.0 ($p = 0.007$). Rig name explains 47\% against 36\% by chance ($p = 0.20$), and among rigs used by two or more papers 20\% against 19\% ($p = 0.43$). Facility type tells something about a paper's offset; the rig within it tells nothing more.
+
+\subsubsection{Rig information as an input, and zero-shot rig calibration}
+In this rerun M0 scores $\RR = 0.64$ and 68\% within a factor of two, close to the main analysis (Table~\ref{tab:rigmodels}, Figure~\ref{fig:rigmodels}). Facility type as an input raised these to 0.68 and 72\% (better in seven and eight of ten splits) and lowered the offset share from 67\% to 62\%. The paper bootstrap gain in the within-two-times share is 0.046 (interval $-0.017$ to $0.127$, positive in 91\% of resamples): consistent, but not certain with 37 papers. Rig name gave no gain ($\RR$ 0.63), and facility, rig and chamber geometry together matched facility alone.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Rig experiment, paper-grouped test, mean $\pm$ standard deviation over ten splits. ``Offset share'': share of squared $\log_{10}$ error that is a paper offset. $k$: measured rows revealed.}
+\label{tab:rigmodels}
+\begin{tabular}{@{}l rrrr rr@{}}
+\toprule
+Model & $\RR$ & within 2$\times$ & $R^2$ mm/s & offset share & $k=1$ & $k=3$ \\
+\midrule
+M0 (rerun) & 0.64 $\pm$ 0.16 & 0.68 $\pm$ 0.10 & 0.56 & 0.67 & 0.74 & 0.78 \\
+M0 + facility & 0.68 $\pm$ 0.11 & 0.72 $\pm$ 0.07 & 0.55 & 0.62 & 0.73 & 0.80 \\
+M0 + rig & 0.63 $\pm$ 0.15 & 0.69 $\pm$ 0.09 & 0.55 & 0.63 & 0.75 & 0.79 \\
+M0 + facility + rig + chamber & 0.68 $\pm$ 0.11 & 0.73 $\pm$ 0.05 & 0.56 & 0.61 & 0.74 & 0.80 \\
+M0 + facility offset (no data) & 0.66 $\pm$ 0.13 & 0.66 $\pm$ 0.14 & 0.45 & 0.64 & 0.73 & 0.77 \\
+M0 + rig offset (no data) & 0.65 $\pm$ 0.12 & 0.64 $\pm$ 0.13 & 0.36 & 0.66 & 0.73 & 0.78 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/rig_models.png}
+\caption{Rig experiment on unseen papers. Left: $\RR$. Centre: share within a factor of two. Right: share of the squared $\log_{10}$ error that is a paper offset. Grey: M0 rerun. Blue: rig or facility given as an input. Green: M0 shifted by the mean offset of training papers from the same facility or rig (no measurement of the test paper used). Whiskers: one standard deviation over ten splits.}
+\label{fig:rigmodels}
+\end{figure}
+
+Shifting M0 by the average offset of training papers from the same facility or rig (zero-shot calibration) reduced the mean offset error slightly but lowered the within-two-times share (0.66 and 0.64, against 0.68) and $R^2$ in mm/s: the same shift helps papers near the facility mean and hurts the many far from it.
+
+With facility as an input the offset still accounts for 62\% of the squared error (67\% without). One measured row does more: 73--75\% within a factor of two for every variant, and 77--80\% with three rows, so once a row is revealed the facility input adds at most a point or two.
+
+\subsubsection{Paper-offset analysis inside each rig category}
+Finally, the offset decomposition of Section~\ref{sec:decomp} was repeated inside each facility type and each rig with at least two papers (Table~\ref{tab:rigcat}, Figure~\ref{fig:rigcat}). The gain from the facility input comes almost entirely from the spacecraft papers. Their mean M0 offset is a factor of 1.74 (predicted too fast); with facility as an input it becomes 1.05, the offset error falls from 0.200 to 0.025, and the share within a factor of two rises from 50\% to 81\%. Drop-tower papers, the majority, are essentially unchanged (offset share 50\% and 54\%), and the two aircraft papers get worse.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Paper-offset decomposition inside each rig category, unseen papers. Factor: $10^{\text{mean offset}}$ ($>1$ = predicted too fast). Offset and within-paper MSE in squared $\log_{10}$, equal weight per paper.}
+\label{tab:rigcat}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l r r r r r r@{}}
+\toprule
+Category & Model & Papers & Factor & Offset MSE & Within MSE & Offset share & Within 2$\times$ \\
+\midrule
+Spacecraft & M0 & 12 & 1.74 & 0.200 & 0.060 & 77\% & 0.50 \\
+ & M0 + facility & 12 & 1.05 & 0.025 & 0.044 & 36\% & 0.81 \\
+Drop tower & M0 & 23 & 0.82 & 0.081 & 0.083 & 50\% & 0.72 \\
+ & M0 + facility & 23 & 0.95 & 0.086 & 0.075 & 54\% & 0.71 \\
+\midrule
+SJ-10 satellite & M0 & 2 & 2.77 & 0.415 & 0.039 & 91\% & 0.50 \\
+RITSI (Space Shuttle) & M0 & 2 & 1.43 & 0.281 & 0.039 & 88\% & 0.19 \\
+Saffire (Cygnus) & M0 & 2 & 1.71 & 0.083 & 0.054 & 60\% & 0.63 \\
+BASS / BASS-II (ISS) & M0 & 7 & 1.33 & 0.089 & 0.062 & 59\% & 0.69 \\
+IIT Madras duct & M0 & 2 & 1.34 & 0.016 & 0.013 & 56\% & 1.00 \\
+NASA GRC drop facilities & M0 & 15 & 0.81 & 0.110 & 0.115 & 49\% & 0.68 \\
+MGLAB drop shaft & M0 & 2 & 1.02 & 0.002 & 0.063 & 3\% & 0.76 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/offset_inside_rigs.png}
+\caption{M0 on unseen papers: paper offset (grey) and within-paper error (blue) inside each rig with two or more papers.}
+\label{fig:rigcat}
+\end{figure}
+
+Inside individual rigs the offset share ranges from 3\% for MGLAB (two papers from the same group at the same level) to about 90\% for SJ-10 and RITSI, while the 15 NASA Glenn papers split their error evenly between offset and within-paper response. The offset is largest on spacecraft rigs whose few papers test very different conditions; for drop towers, the remaining error is as much about physical response as about level.
+
+\subsubsection{Is the facility effect explained by confinement?}
+\label{sec:proxy}
+M0 already uses oxygen, flow, pressure, fuel properties and ignition method, yet its spacecraft papers sit 0.33 in $\log_{10}$ above its drop-tower papers, a factor of 2.1 ($p = 0.006$, Table~\ref{tab:proxy}). Adding confinement does not close this gap; it widens slightly to a factor of 2.4, and the model is slightly worse on unseen papers (better in three of ten splits). Only the facility label closes it, with or without confinement. Residual gravity is recorded only as a nominal value, and test duration, measurement method and flow uniformity are not recorded, so these could not be tested. An exploratory check on the twelve drop-tower papers with a documented drop time (4.5 to 10\,s) found no relation between drop time and offset (Spearman $\rho = -0.24$, $p = 0.46$), with too few papers to rule one out.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Facility-proxy test on unseen papers (mean of ten splits). Gap: mean offset of spacecraft papers minus drop-tower papers, as a factor; $p$ from 5,000 permutations of the facility labels.}
+\label{tab:proxy}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+Model & $\RR$ & Within 2$\times$ & Offset share & Gap & $p$ \\
+\midrule
+M0 & 0.637 & 0.677 & 67\% & 2.12 & 0.006 \\
+M0 + confinement & 0.608 & 0.663 & 69\% & 2.39 & 0.003 \\
+M0 + facility & 0.682 & 0.723 & 62\% & 1.11 & 0.64 \\
+M0 + confinement + facility & 0.679 & 0.701 & 66\% & 1.17 & 0.48 \\
+\bottomrule
+\end{tabular}
+\end{table}
+

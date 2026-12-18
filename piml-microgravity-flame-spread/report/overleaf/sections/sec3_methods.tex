@@ -1,0 +1,172 @@
+\section{Methodology}
+
+\subsection{Data}
+\subsubsection{Source database and study population}
+The data come from the microgravity flame-spread database maintained in the IgNYte Lab, which collects published experiments with their fuel, atmosphere, flow, rig and outcome variables. The working copy has 5,087 rows. The study population was restricted to the conditions this project is about: flat samples, gravity between 0 and 0.01\,g, and a measured FSR above zero. This gives 803 rows. Three rows from Andracchio and Cochran \cite{andracchio1974} were removed because they used supercritical oxygen at 63 atm and $-118\,^\circ$C, which is far outside every other experiment; the values were checked against the paper and are real, but no other row resembles them. This left 800 rows from 37 papers (Table~\ref{tab:filter}).
+
+For the final models, the 12 rows with FSR above 100\,mm/s (seven from Carney et al.\ \cite{carney2021}, five from Vetturini et al.\ \cite{vetturini2020}) were removed, because these few rows dominated every squared error in mm/s and made comparisons depend on which fold they fell in. The final set has 788 rows from 37 papers: 373 opposed-flow, 254 with no imposed flow and 161 concurrent. FSR in this set ranges from 0.01 to 100\,mm/s (Figure~\ref{fig:fsrdist}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{How the study population was selected.}
+\label{tab:filter}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Step & Rows & Papers \\
+\midrule
+Full database & 5,087 & -- \\
+Flat sample, gravity 0--0.01\,g, FSR $>$ 0 & 803 & 37 \\
+Remove supercritical-oxygen tests (63 atm) & 800 & 37 \\
+Remove FSR $>$ 100\,mm/s (final models) & 788 & 37 \\
+\quad of which opposed / no flow / concurrent & 373 / 254 / 161 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/fsr_distribution.png}
+\caption{Distribution of measured FSR in the 800-row study population before the 100\,mm/s range limit, coloured by flow type. The values span four orders of magnitude, which is the starting point for the choice of a logarithmic target and metric (Section~\ref{sec:logr2}).}
+\label{fig:fsrdist}
+\end{figure}
+
+Papers contribute very unequally (Figure~\ref{fig:rowspaper}): the three largest hold 29\% of the rows, while several have fewer than ten, so a model can fit the large papers and fail on the rest.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/rows_per_paper.png}
+\caption{Rows per paper in the study population. Blue bars mark the papers that study confinement directly.}
+\label{fig:rowspaper}
+\end{figure}
+
+\subsubsection{Preprocessing and added variables}
+Text cells (ranges, units inside the cell, chamber descriptions) were converted to numbers in SI units without renaming or dropping any original column. Fifteen FSR cells held a ratio of microgravity to normal-gravity spread rate rather than a rate and were set aside. A few rows were corrected after checking the source papers, and every fill or correction is recorded in a notes column.
+
+The following columns, needed by the physics equations, were added after discussion with the supervisor:
+\begin{itemize}
+\item the stoichiometric fuel-to-oxygen mass ratio $r$, from the fuel's chemical formula;
+\item the wall-to-wall distance $D$, taken as the smallest internal dimension of the chamber or duct, and the fuel-to-wall distance $H = D/2$, which assumes the sample sits in the middle;
+\item the gap velocity $U_c$, from the imposed flow and $D$ using the relation of Li et al.\ \cite{li2021}, $U_c = 1.5\,D^2 D_0 / \big((D_0-D)^3 + D^3\big)\,U_\infty$ with $D_0 = 0.076$\,m;
+\item the ambient temperature $T_\infty$, set to 300\,K unless the paper reports a value;
+\item the flame temperature $T_f$. Only 18 rows report one, so the database uses their mean, 1927\,K; a second version scales it with the oxygen mass fraction, $T_f = T_\infty + (1927 - T_\infty)\,(Y_{O_2}/c_p)/(0.233/1006)$, capped at 3000\,K.
+\end{itemize}
+
+\subsubsection{Model inputs}
+The baseline uses 29 inputs known before a test: 27 numeric columns describing the fuel (thickness, size, density, conductivity, specific heat, pyrolysis temperature, diffusivity, and core properties where present), the gas (oxygen fraction and gas properties), the flow (velocity and Reynolds, P\'eclet and Prandtl numbers), thermal diffusion time, pressure and ignition power and time, plus the diluent gas and ignition method. Confinement is held back so that M1 can measure its effect; paper identifiers are excluded because a model that knows the paper can memorise its typical FSR.
+
+\subsection{Physics equations}
+Three simplified equations were used, one for each flow regime in which a closed-form law exists (Table~\ref{tab:equations}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Physics equations used in this project and the rows each applies to.}
+\label{tab:equations}
+\begin{tabularx}{\textwidth}{@{}l X r@{}}
+\toprule
+Equation & Form & Rows \\
+\midrule
+Eq.~1, concurrent \cite{li2021} & $V_f = \dfrac{U_c\,\rho_{\mathrm{air}}\,D\,Y_{O_2}\,r}{\rho_s\,\tau}$ & 152 \\[10pt]
+Eq.~2, opposed, thick \cite{delichatsios2003} & $V_f = \left[\dfrac{k_g (T_f - T_{\mathrm{ign}})}{\rho_s c_s (T_{\mathrm{ign}} - T_\infty)\sqrt{\alpha_s}\,\alpha_g^{1/4}}\right]^2 \sqrt{\dfrac{U_c}{H}}$ & 49 \\[14pt]
+Eq.~3, opposed, thin \cite{deris1969} & $V_f = \dfrac{\sqrt{2}\,k_g (T_f - T_{\mathrm{ign}})}{\rho_s c_s \tau (T_{\mathrm{ign}} - T_\infty)}$ & 324 \\
+\midrule
+No equation & rows with no imposed flow, or unknown flow & 263 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Opposed rows were assigned to the thin or thick equation by thermal diffusion time (boundary 0.1\,s); rows whose flow is the database placeholder for ``unknown'' got no flow-dependent equation.
+
+Each equation was evaluated in two ways. The raw form uses the equation as written. The corrected form multiplies the equation by a constant and by power-law factors of the variables where it was found to be biased, $\log_{10} V_f = \log_{10} V_{\mathrm{eq}} + c + \sum_j \beta_j \log_{10} x_j$, where $x_j$ is flow, oxygen, gap or thickness. The exponents $\beta_j$ were fitted within papers (after subtracting each paper's mean), so that they describe how FSR responds to a variable inside a study and not how studies differ from each other. In every model test the corrections were refitted on the training papers only.
+
+\subsection{Models}
+Each model differs from the one before it by one change, so that any difference in score can be attributed to that change (Table~\ref{tab:models}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Models compared in this report.}
+\label{tab:models}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Model & Type & What changes \\
+\midrule
+M0 & Random forest & Baseline: 29 inputs, no confinement, each paper weighted equally \\
+M1 & Random forest & M0 + $D$, $H$ and $U_c$ \\
+M2a & Random forest & M1 + the corrected physics prediction (Eq.~1, 2 or 3) as an input, plus a flag for rows with no equation \\
+NN baseline & Neural network & Primary inputs only, trained on data alone \\
+M2b & Neural network & NN baseline + a physics-slope term in the loss \\
+Placebos & Neural network & Same as M2b with slope targets set to zero, or shuffled \\
+M3a & Mixed-effects regression & Log-linear model per regime with a random intercept per paper \\
+M3b & Calibration & Any model above, shifted using $k$ measured rows of the new paper \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Random forests (M0, M1, M2a)}
+The random forest \cite{breiman2001}, the best FSR model in the previous study \cite{elimami2026}, has 300 trees; leaf size (1 or 3) and the share of inputs per split (all or half) were tuned by inner three-fold cross-validation, grouped by paper for the paper-grouped test. Rows were weighted by one over their paper's row count, so each paper carries equal total weight, in both fitting and tuning. Predictions were kept inside the training FSR range. Models used scikit-learn \cite{pedregosa2011}.
+
+\subsubsection{Neural network with a physics loss (M2b)}
+The network has two hidden layers of 32 tanh units, trained with Adam for 500 epochs on primary inputs only (log thickness, fuel properties, oxygen, pressure, $U_c$, $D$, plus flow type, diluent and ignition), since derived quantities such as the Reynolds number move with flow and pressure. The loss is
+\begin{equation}
+\mathcal{L} = \frac{1}{n}\sum_i w_i \big(\hat y_i - y_i\big)^2 + \lambda\, \frac{\sum_{i,j} w_i m_{ij} \big( \partial \hat y_i / \partial \log_{10} x_j - s_{ij} \big)^2}{\sum_{i,j} w_i m_{ij}},
+\end{equation}
+where $y_i = \log_{10} V_{f,i}$, $s_{ij}$ is the corrected equation's slope for variable $j$ at row $i$, and $m_{ij}=1$ where the equation constrains that variable. The physics term constrains how FSR changes, not each paper's level. $\lambda \in \{0.1, 1, 10\}$ was chosen by inner cross-validation. Placebo networks with zero or shuffled slope targets separate physics from generic regularisation.
+
+\subsubsection{Hierarchical model (M3a)}
+M3a fits one linear mixed-effects model per regime (concurrent, opposed thin, opposed thick, no flow):
+\begin{equation}
+\log_{10} V_{f,i} = \alpha + \boldsymbol\beta^{\top}\mathbf{x}_i + b_{p(i)} + \varepsilon_i, \qquad b_p \sim \mathcal N(0, \sigma^2_{\mathrm{paper}}),\quad \varepsilon_i \sim \mathcal N(0,\sigma^2_{\mathrm{res}}),
+\end{equation}
+with log oxygen, log pressure, log half-thickness, log fuel density and log $U_c$ as inputs, and $\log D$ split into a within-paper part (deviation from the paper's mean) and a between-paper part (the paper's mean). An input was used only if it varies inside at least two papers of the regime, because an input that only differs between papers is equivalent to a paper label. Models were fitted by restricted maximum likelihood in statsmodels \cite{seabold2010}. For an unseen paper the random intercept is unknown and set to zero.
+
+\subsubsection{Few-shot calibration (M3b)}
+For a held-out paper, $k$ of its rows (with $k = 1, 3, 5$) were revealed with their measured FSR and the remaining rows were predicted. For the random forests and networks, predictions were shifted by the mean error on the revealed rows. For M3a the paper intercept was estimated with shrinkage,
+\begin{equation}
+\hat b_p = \frac{\sigma^2_{\mathrm{paper}}}{k\,\sigma^2_{\mathrm{paper}} + \sigma^2_{\mathrm{res}}}\sum_{i=1}^{k} e_i ,
+\end{equation}
+which trusts the shared trend when $k$ is small and the paper's own rows when $k$ grows. Only papers with at least six rows were used, so the same 31 papers appear at every $k$, and 20 random draws of the revealed rows were averaged. The revealed rows were never scored.
+
+\subsection{Evaluation protocol}
+Every model was run on identical splits. The \emph{row-level} test splits rows into five folds stratified by FSR, so papers appear on both sides (interpolation). The \emph{paper-grouped} test deals whole papers into five folds of similar size, so every test paper is unseen (extrapolation). Each was repeated in two rounds, giving ten splits, with every paper held out twice. Because the splits reuse the same papers, model differences were also checked with a bootstrap over papers (2,000 resamples).
+
+\subsection{Metrics, and why the main metric is $R^2$ on the log scale}
+\label{sec:logr2}
+Every model predicts $\log_{10}$ FSR. Results are reported with four measures: $R^2$ on the log scale ($\RR$), the root mean squared error on the log scale, the share of predictions within a factor of two of the measurement ($|e_i| \le \log_{10} 2$), and, for comparability with the previous study, $R^2$ and RMSE in mm/s. The main comparison uses $\RR$ and the within-two-times share, for four reasons.
+
+First, FSR spans four orders of magnitude. An error of 1\,mm/s is negligible at 80\,mm/s and 100-fold at 0.01\,mm/s, yet a squared error in mm/s treats both the same. Figure~\ref{fig:logr2} shows this for M0 on unseen papers: rows above 30\,mm/s are 12\% of the data but carry 72\% of the squared error in mm/s, while rows below 1\,mm/s are 16\% of the data and carry 0.1\% of it. An $R^2$ in mm/s is therefore close to an $R^2$ on a handful of fast concurrent flames, and the slow, near-extinction flames that matter most for fire safety are effectively not scored. On the log scale each band of FSR contributes between 14\% and 33\% of the error, roughly in line with its share of rows.
+
+Second, the error that matters physically is relative. Being twice too high is the same kind of mistake at any speed, and a factor-of-two band is an easy tolerance to read and to compare across regimes. On the log scale a factor of two is always 0.30, whatever the speed.
+
+Third, the models are trained to minimise squared error in $\log_{10}$ FSR. Scoring them with the same quantity measures what they were asked to do; scoring them in mm/s would reward or penalise them for a property they were not optimised for.
+
+Fourth, the physics equations are power laws. On the log scale they become linear, their exponents become slopes, and the errors of the equations and of the models can be compared and decomposed directly (Section~\ref{sec:decomp}).
+
+The log scale has a cost: it gives less weight to the absolute speed of fast flames, which matters when estimating how far a large fire travels in a given time. For that reason the mm/s scores are reported alongside, and the reader should read $\RR$ as a measure of relative accuracy across the full range rather than of absolute accuracy for fast flames.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/log_r2_rationale.png}
+\caption{Where each error measure puts its weight, for M0 predictions on unseen papers (rig-experiment rerun, ten paper-grouped splits). Grey: share of rows in each FSR band. Orange: share of the total squared error in mm/s. Blue: share of the total squared error in $\log_{10}$ FSR.}
+\label{fig:logr2}
+\end{figure}
+
+\subsection{Decomposing the error into a paper offset and a within-paper part}
+\label{sec:decomp}
+For a held-out paper $p$ with rows $i = 1,\dots,n_p$, let $e_i = \log_{10}(\hat V_i/V_i)$ and $\bar e_p$ be its mean. The mean squared error of that paper splits exactly into two parts,
+\begin{equation}
+\frac{1}{n_p}\sum_i e_i^2 = \underbrace{\bar e_p^{\,2}}_{\text{paper offset}} + \underbrace{\frac{1}{n_p}\sum_i (e_i - \bar e_p)^2}_{\text{within-paper error}} .
+\end{equation}
+The offset is what one correction of the whole paper would remove; the within-paper part is the error in the response to conditions varied inside the paper. Both are averaged over papers with equal weights. Removing the offset uses the test paper's measurements, so it is a diagnostic, not a prediction score.
+
+\subsection{Bias checks, exponent correction and symbolic regression}
+A bias was called systematic when the slope of a model's log error on a log variable had the same sign in all ten paper-grouped splits and a mean above twice its spread. Flagged biases were corrected by multiplying predictions by a power or an exponential of the variable fitted on training papers. The physics equations were corrected with the exponent factors above and validated leave-one-paper-out. PySR \cite{cranmer2023} searched for a correction formula on top of each calibrated equation, by regime, with paper constants removed by backfitting, on the M0 paper-grouped splits; a separate run scored formulas on the three concurrent papers that vary the gap, leave-one-paper-out, on shape after removing each paper's level.
+
+\subsection{Rig experiment}
+\label{sec:rigmethod}
+Because the offset dominated the error, the supervisor suggested categorising the data by test rig and repeating the offset analysis. Rig names were harmonised (all NASA Glenn drop-facility spellings into one, the five Saffire missions into one, BASS with BASS-II); the three papers with no rig reported each kept their own category. Facility type takes the database's four values: drop tower, spacecraft, parabolic aircraft and sounding rocket.
+
+The experiment had four parts, all on the paper-grouped splits. First, the M0 offset of every held-out paper was computed and its variance was split by facility and by rig, with $\eta^2$ (the between-group share of variance) tested against 5,000 permutations of the labels across papers. Second, the categories were given to the random forest as inputs: M0 + facility, M0 + rig, and M0 + facility + rig + chamber geometry. Third, the offset decomposition was repeated inside each facility type and each rig with at least two papers. Fourth, a ``zero-shot'' calibration shifted each M0 prediction by the mean offset of the training papers from the same rig or facility, estimated from out-of-fold training predictions and shrunk towards zero; this uses no measurement from the test paper. M0 was rerun in the same notebook, and rig variants are compared only with this rerun.
+
+A facility name cannot change how a flame spreads, so a facility effect must come from physical conditions that differ between facilities. A final test asked whether the one such condition recorded for every row, confinement, explains it. M0 + confinement adds $D$, $H$, $U_c$ and chamber geometry, and M0 + confinement + facility adds the label on top. For each model, the mean offset of spacecraft papers minus that of drop-tower papers was tested against 5,000 permutations of the facility labels.

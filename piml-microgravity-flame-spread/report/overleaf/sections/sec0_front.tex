@@ -1,0 +1,69 @@
+\pagenumbering{roman}
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+Flame-spread rate (FSR) tells a spacecraft crew how fast a fire grows. This project asked whether confinement information, and then combustion physics, improve machine-learning prediction of FSR for experiments from papers a model has never seen. A random forest baseline (M0) trained on 788 flat-sample measurements from 37 papers was compared with models that add confinement (M1), a corrected physics estimate (M2a), a physics-slope loss (M2b) and a random intercept per paper (M3a). None improved on M0, which reached $R^2 = 0.61$ on log-scale FSR for unseen papers; exponent corrections and symbolic regression did not help either. The reason is that about three quarters of the error on an unseen paper is one offset shared by all its rows. A rig experiment showed that facility type (drop tower or spacecraft) is associated with part of this offset; recorded confinement does not explain this, so facility acts as a proxy for unrecorded conditions. Revealing one to three measurements of a new paper removed most of the offset and was the only intervention with a large, consistent gain.
+
+\clearpage
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+\clearpage
+
+\section*{Symbols and Abbreviations}
+\addcontentsline{toc}{section}{Symbols and Abbreviations}
+\begin{singlespace}
+\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+Symbol & Definition \\
+\midrule
+$V_f$ & Flame-spread rate (FSR), m/s or mm/s \\
+$U_c$ & Gas velocity in the channel between the fuel and the walls (gap velocity), m/s \\
+$U_\infty$ & Imposed free-stream flow velocity, m/s (positive = concurrent, negative = opposed) \\
+$D$ & Wall-to-wall distance of the confinement (smallest internal dimension of the chamber or duct), m \\
+$D_0$ & Reference duct size in the Li et al.\ gap-velocity relation, 0.076 m \\
+$H$ & Fuel-to-wall distance, taken as $D/2$ (fuel centred), m \\
+$\tau$ & Fuel thickness ($2\times$ half-thickness), m \\
+$\rho_s,\ c_s,\ \alpha_s$ & Density, specific heat and thermal diffusivity of the solid fuel \\
+$\rho_{\mathrm{air}},\ k_g,\ \alpha_g$ & Density, thermal conductivity and thermal diffusivity of the gas \\
+$X_{O_2},\ Y_{O_2}$ & Oxygen mole fraction and mass fraction ($Y_{O_2}=0.032\,X_{O_2}/M_{\mathrm{gas}}$) \\
+$r$ & Stoichiometric fuel-to-oxygen mass ratio \\
+$T_f,\ T_{\mathrm{ign}},\ T_\infty$ & Flame, ignition (pyrolysis) and ambient temperature, K \\
+$t_d$ & Thermal diffusion time of the fuel, s (used to separate thermally thin and thick fuels at 0.1 s) \\
+$e_i$ & Error of row $i$ on the log scale, $\log_{10}(\hat V_i / V_i)$ \\
+$\bar e_p$ & Paper offset: mean of $e_i$ over the rows of paper $p$ \\
+$b_p$ & Random intercept of paper $p$ in the hierarchical model \\
+$\sigma^2_{\mathrm{paper}},\ \sigma^2_{\mathrm{res}}$ & Between-paper and within-paper (residual) variance \\
+$k$ & Number of measured rows revealed from a new paper (few-shot calibration) \\
+$\lambda$ & Weight of the physics term in the M2b loss \\
+$R^2_{\log}$ & Coefficient of determination computed on $\log_{10}$ FSR \\
+$\eta^2$ & Share of variance explained by a grouping (between-group sum of squares / total) \\
+\midrule
+Abbreviation & Meaning \\
+\midrule
+FSR & Flame-spread rate \\
+ML & Machine learning \\
+PIML & Physics-informed machine learning \\
+PINN & Physics-informed neural network \\
+RF & Random forest \\
+NN & Neural network \\
+MSE, RMSE, MAE & Mean squared error, root mean squared error, mean absolute error \\
+ICC & Intraclass correlation coefficient (share of variance between papers) \\
+LOPO & Leave-one-paper-out validation \\
+ISS & International Space Station \\
+BASS & Burning and Suppression of Solids (ISS experiment hardware) \\
+NASA GRC & NASA Glenn Research Center (drop-tower facilities in Cleveland, Ohio) \\
+MGLAB, JAMIC & Microgravity Laboratory of Japan and Japan Microgravity Center (drop shafts) \\
+RITSI & Radiative Ignition and Transition to Spread Investigation (Space Shuttle) \\
+SJ-10 & Shijian-10 recoverable satellite \\
+CIR & Combustion Integrated Rack (ISS) \\
+PMMA & Polymethyl methacrylate \\
+SIBAL & Cotton--fibreglass blended fabric used in NASA experiments \\
+PySR & Python symbolic regression library \\
+M0--M3b & The models compared in this report (Table~\ref{tab:models}) \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\clearpage
+\pagenumbering{arabic}

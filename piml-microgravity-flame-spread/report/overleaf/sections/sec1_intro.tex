@@ -1,0 +1,8 @@
+\section{Introduction}
+A fire on a spacecraft is one of the few emergencies in which a crew cannot leave the building. The cabin is small, help is far away, and the materials on board are the fuel. Guibaud et al.\ \cite{guibaud2022} review the incidents that have shaped spacecraft fire safety and argue that longer missions and new cabin atmospheres make the problem harder, while material selection still relies largely on tests done in normal gravity.
+
+Without buoyancy, a flame depends on the ventilation airflow, the oxygen level, the fuel, and the surfaces around it. That last factor, confinement, is the focus of this project. Space Station experiments have shown that nearby walls can speed a flame up by accelerating the flow and reflecting radiation, or slow it down by starving it of oxygen, depending on the gap \cite{li2021,sharma2024}, and spacecraft interiors are full of such gaps.
+
+The quantity of interest is the flame-spread rate (FSR), the speed of the flame front along the fuel, which sets how quickly a small fire becomes a large one. Measuring it in microgravity is expensive, so a model that predicts FSR for untested conditions would help screen materials and plan experiments.
+
+Building on a database of published experiments and a previous machine-learning study \cite{elimami2026}, this project asks whether confinement information, and then combustion physics, improve prediction of FSR for papers a model has never seen. The answer depended less on either than on a feature of the data: most of the error on a new paper is one offset that moves all of its measurements together. The second half of the report studies that offset, whether the test rig explains it, and how a few measurements from a new study can remove it.

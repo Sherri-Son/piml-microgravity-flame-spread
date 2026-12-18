@@ -1,0 +1,51 @@
+\section{Technical Appendix}
+\subsection{Reproducibility artifacts}
+All analyses were run in Python notebooks on Google Colab from the preprocessed database file \texttt{Microgravity\_Database\_added\_columns\_preprocessed.csv}.
+\begin{itemize}
+\item \texttt{Phase1b\_add\_columns\_check\_preprocess.py}: added columns, text-to-number conversion, fill rules and paper corrections.
+\item \texttt{M0\_Analysis.ipynb}: M0 baseline and splits; \texttt{M0\_errors\_by\_variable\_cells.ipynb}: M0 error by variable.
+\item \texttt{M1\_M2\_Analysis4.ipynb}: M0--M3b on one protocol, bias checks and correction, hold one gap out, few-shot calibration, offset decomposition (Steps 1--19).
+\item \texttt{Physics\_Exponent\_Correction.ipynb}: leave-one-paper-out exponent correction of Eq.~1--3.
+\item \texttt{Regime\_physics\_SR\_correction.ipynb} and \texttt{Symbolic\_regression\_PySR.ipynb}: symbolic regression.
+\item \texttt{Rig\_experiment\_paper\_offset.ipynb}: rig experiment (Sections~\ref{sec:rigmethod} and~\ref{sec:rigresults}).
+\end{itemize}
+
+\subsection{Core code of the rig paper-offset analysis}
+The listing below is the part of \texttt{Rig\_experiment\_paper\_offset.ipynb} that computes the paper offsets, the permutation tests and the decomposition inside each rig category. \texttt{pred} holds one row per held-out prediction with its model, paper, rig, facility and error $e = \log_{10}(\hat V/V)$.
+\begin{singlespace}
+\begin{lstlisting}
+def eta2(df, col):
+    # share of the variance of paper offsets that lies between categories
+    grand = df["offset"].mean()
+    between = df.groupby(col)["offset"].transform("mean")
+    return np.sum((between - grand) ** 2) / np.sum((df["offset"] - grand) ** 2)
+
+def permutation_test(df, col, n=5000, seed=1):
+    r = np.random.default_rng(seed)
+    obs = eta2(df, col)
+    null = np.array([eta2(df.assign(**{col: r.permutation(df[col].to_numpy())}), col)
+                     for _ in range(n)])
+    return {"eta2": obs, "chance": null.mean(), "p": np.mean(null >= obs)}
+
+# one offset per held-out paper (and rig), from M0
+m0 = pred[pred.model == "M0"]
+offsets = (m0.groupby(["paper", "paper_short", "rig", "facility"])["e"]
+             .mean().rename("offset").reset_index())
+print(permutation_test(offsets, "facility"), permutation_test(offsets, "rig"))
+
+def decompose(g):
+    # MSE = offset^2 + within-paper error, equal weight per paper
+    off = g.groupby("paper")["e"].mean()
+    within = g.groupby("paper")["e"].apply(lambda s: np.mean((s - s.mean()) ** 2))
+    return {"papers": g["paper"].nunique(), "factor": 10 ** off.mean(),
+            "offset MSE": np.mean(off ** 2), "within MSE": within.mean(),
+            "offset share": np.mean(off ** 2) / (np.mean(off ** 2) + within.mean()),
+            "within 2x": np.mean(np.abs(g["e"]) <= np.log10(2))}
+
+for level in ["facility", "rig"]:
+    for model in ["M0", "M0 + facility"]:
+        for cat, g in pred[pred.model == model].groupby(level):
+            if g["paper"].nunique() >= 2:
+                print(level, model, cat, decompose(g))
+\end{lstlisting}
+\end{singlespace}
